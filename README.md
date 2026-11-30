@@ -104,8 +104,18 @@ The plugin uses core's own groups, so colourschemes work out of the box:
   same file open in two splits shares one layout. Messages wrap to the
   **narrowest** split, so they fit in all of them; the wider split wraps a
   little early. Resizing rewraps.
-- **Very narrow windows:** if there's less than 10 columns left for the
-  message, wrapping turns off rather than drawing a few characters per row.
+- **Diagnostics near the right edge** (trailing whitespace, a long line):
+  instead of pushing every message off-screen, messages start further left
+  and an elbow connector routes back to the diagnostic:
+
+  ```
+  local result = compute(value)                            ·
+          │   ┌────────────────────────────────────────────┘
+          │   └ H: trailing whitespace
+          └──── E: unused local 'result'
+  ```
+- **Very narrow windows** (under 19 columns): wrapping turns off rather
+  than drawing a few characters per row.
 - **`nowrap` and horizontal scrolling:** the virtual lines scroll with the
   text, so connectors stay under the right characters.
 

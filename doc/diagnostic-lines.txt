@@ -88,9 +88,19 @@ Splits ~
     several windows shares one layout. Messages wrap to the narrowest of
     those windows so they fit in all of them. Resizing rewraps.
 
+Diagnostics near the right edge ~
+    When starting messages right of a diagnostic would leave fewer than 10
+    columns, messages start further left and an elbow connector routes back
+    to the diagnostic: >
+
+    local result = compute(value)                            ·
+            │   ┌────────────────────────────────────────────┘
+            │   └ H: trailing whitespace
+            └──── E: unused local 'result'
+<
 Very narrow windows ~
-    With fewer than 10 columns left for the message, wrapping turns off
-    instead of drawing a few characters per row.
+    In windows under 19 columns wide, wrapping turns off instead of drawing
+    a few characters per row.
 
 'nowrap' and horizontal scrolling ~
     The virtual lines scroll with the text, so connectors stay under the
