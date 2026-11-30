@@ -177,8 +177,10 @@ UI API.
   *(Open to change.)*
 - Redraw on `WinResized` and `VimResized` for affected buffers, using the
   remembered diagnostics, so resizing a split rewraps.
-- If the available width gets silly-small (e.g. under 10 columns), stop
-  wrapping and let it overflow rather than draw one character per row.
+- If the available width gets silly-small (e.g. under 10 columns), first
+  move the message column left (§8.6). Only if the window itself is too
+  narrow for that (under 19 columns) stop wrapping and let it overflow
+  rather than draw one character per row.
 - `wrap = false` gives core-like behaviour (no wrapping).
 
 ### 8.5 Options (initial)
@@ -191,6 +193,35 @@ UI API.
 
 Connector characters are fixed for v1 (`│`, `└`, `─`).
 *(Claude's call: make them configurable later if wanted.)*
+
+### 8.6 Far-right diagnostics (amendment, 2026-11-30)
+
+Found in the final review: all messages on a line start at one column,
+right of the rightmost diagnostic. A diagnostic near the right edge (e.g.
+on trailing whitespace) left no room, so every message on that line ran
+off-screen. Approved fix: **cap the message column and route the
+connector back to it.**
+
+```
+local result = compute(value)                            ·
+        │   ┌────────────────────────────────────────────┘
+        │   └ H: trailing whitespace
+        └──── E: unused local 'result'
+```
+
+- With a window width, if starting messages right of the rightmost
+  diagnostic would leave under 10 columns, messages start just after the
+  rightmost diagnostic that *does* leave 10 columns (at column 2 if none
+  does). Diagnostics with room look exactly as before.
+- Diagnostics between that point and the message column keep their
+  normal shape with a shorter arm (down to none: `└ E: …`).
+- Diagnostics right of the message column are **far-right**. They share
+  one elbow row: `┌` where the arms end, `─` across, `┴` at each
+  far-right column and `┘` at the rightmost. Their messages stack under
+  the `┌` (rightmost first, `├`/`└`), wrapping normally.
+- A far-right diagnostic past the window's edge (long line, `wrap` on)
+  has an elbow running off-screen, but its message is readable.
+- Windows under 19 columns keep the old behaviour (no wrapping).
 
 ## 9. Build order (working back from the end goal)
 

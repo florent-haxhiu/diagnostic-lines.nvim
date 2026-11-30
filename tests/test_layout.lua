@@ -93,4 +93,112 @@ T["build() wrapping"]["pending connectors continue through wrapped lines"] = fun
   )
 end
 
+T["build() far-right"] = MiniTest.new_set()
+
+local INFO = 3
+
+T["build() far-right"]["elbow routes a far-right diagnostic back (spec §8.6)"] = function()
+  local rows = layout.build({
+    { col = 8, severity = ERROR, message = "unused local 'result'" },
+    { col = 56, severity = HINT, message = "trailing whitespace" },
+  }, 60)
+  eq(rows_text(rows), {
+    "        │   ┌" .. ("─"):rep(43) .. "┘",
+    "        │   └ H: trailing whitespace",
+    "        └──── E: unused local 'result'",
+  })
+  eq(hl_at(rows[1], 8), "DiagnosticVirtualLinesError")
+  eq(hl_at(rows[1], 12), "DiagnosticVirtualLinesHint")
+  eq(hl_at(rows[1], 56), "DiagnosticVirtualLinesHint")
+end
+
+T["build() far-right"]["only a far item, past the window edge"] = function()
+  eq(rows_text(layout.build({ { col = 71, severity = ERROR, message = "boom" } }, 40)), {
+    "┌" .. ("─"):rep(70) .. "┘",
+    "└ E: boom",
+  })
+end
+
+T["build() far-right"]["several far columns share one elbow"] = function()
+  local rows = layout.build({
+    { col = 0, severity = ERROR, message = "c" },
+    { col = 50, severity = WARN, message = "a" },
+    { col = 56, severity = HINT, message = "b" },
+  }, 60)
+  eq(rows_text(rows), {
+    "│   ┌" .. ("─"):rep(45) .. "┴" .. ("─"):rep(5) .. "┘",
+    "│   ├ H: b",
+    "│   └ W: a",
+    "└──── E: c",
+  })
+  eq(hl_at(rows[1], 50), "DiagnosticVirtualLinesWarn")
+end
+
+T["build() far-right"]["multi-line far message keeps the chain connected"] = function()
+  eq(
+    rows_text(layout.build({
+      { col = 0, severity = ERROR, message = "c" },
+      { col = 50, severity = WARN, message = "a" },
+      { col = 56, severity = HINT, message = "b1\nb2" },
+    }, 60)),
+    {
+      "│   ┌" .. ("─"):rep(45) .. "┴" .. ("─"):rep(5) .. "┘",
+      "│   ├ H: b1",
+      "│   │    b2",
+      "│   └ W: a",
+      "└──── E: c",
+    }
+  )
+end
+
+T["build() far-right"]["far items at the same column stack under one corner"] = function()
+  eq(
+    rows_text(layout.build({
+      { col = 56, severity = HINT, message = "y" },
+      { col = 56, severity = ERROR, message = "x" },
+    }, 60)),
+    { "┌" .. ("─"):rep(55) .. "┘", "├ E: x", "└ H: y" }
+  )
+end
+
+T["build() far-right"]["near the cap, arms get shorter instead"] = function()
+  eq(
+    rows_text(layout.build({
+      { col = 40, severity = ERROR, message = "x" },
+      { col = 44, severity = WARN, message = "y" },
+    }, 60)),
+    { (" "):rep(40) .. "│   └ W: y", (" "):rep(40) .. "└──── E: x" }
+  )
+end
+
+T["build() far-right"]["a diagnostic right where the elbow starts joins it"] = function()
+  eq(
+    rows_text(layout.build({
+      { col = 37, severity = ERROR, message = "a" },
+      { col = 41, severity = WARN, message = "b" },
+      { col = 45, severity = INFO, message = "c" },
+      { col = 56, severity = HINT, message = "d" },
+    }, 60)),
+    {
+      (" "):rep(37) .. "│   │   ├" .. ("─"):rep(10) .. "┘",
+      (" "):rep(37) .. "│   │   ├ H: d",
+      (" "):rep(37) .. "│   │   └ I: c",
+      (" "):rep(37) .. "│   └──── W: b",
+      (" "):rep(37) .. "└──────── E: a",
+    }
+  )
+end
+
+T["build() far-right"]["far messages still wrap"] = function()
+  local rows = layout.build({
+    { col = 56, severity = INFO, message = "aaaa bbbb cccc dddd eeee ffff gggg hhhh iiii jjjj kkkk llll" },
+  }, 60)
+  for _, text in ipairs(rows_text(rows)) do
+    if text:find("^[└ ]") then
+      eq(vim.fn.strdisplaywidth(text) <= 60, true)
+    end
+  end
+  eq(#rows > 2, true)
+end
+
 return T
